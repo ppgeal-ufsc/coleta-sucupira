@@ -17,8 +17,8 @@ const CONFIG = {
   quadrienio: '2025–2029',
   anos: [2025, 2026, 2027, 2028, 2029],
   anoPadrao: 2026,
-  prazo: '',                       // ex.: '15/02/2027' (aparece no topo; deixe '' para ocultar)
-  prazoLattes: 'xx/xx/20xx',       // data limite para os docentes atualizarem o Lattes (aviso no topo)
+  prazo: '15/12/2026',                       // ex.: '15/02/2027' (aparece no topo; deixe '' para ocultar)
+  prazoLattes: '15/12/2026',       // data limite para os docentes atualizarem o Lattes (aviso no topo)
   emailSecretaria: 'ppgeal@contato.ufsc.br',   // confira o e-mail correto
   // URL do Google Apps Script publicado como "App da Web" (ver README).
   // Deixe '' para o modo sem servidor: o docente baixa um arquivo e envia por e-mail.
@@ -27,7 +27,7 @@ const CONFIG = {
   // Senha atual: ppgeal2026. Para trocar, gere o hash em https://emn178.github.io/online-tools/sha256.html
   senhaSecretariaHash: '92b7f3a66998667bd494b0113f80d0c1c83425e3ff048750896b204e48556c4e',
   // Mostra "Docente Teste (simulação)" na lista de nomes. Mude para false antes de divulgar aos professores.
-  modoTeste: true,
+  modoTeste: false,
   // Lista de docentes para autocompletar (o docente também pode digitar outro nome)
   docentes: [
     'Acácio Antônio Ferreira Zielinski', 'Alan Ambrosi', 'Alcilene Rodrigues Monteiro Fritz',
@@ -178,6 +178,9 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .seg input:checked+span{background:var(--pri);color:#fff}
 .seg input:focus-visible+span{outline:2px solid var(--broto);outline-offset:-2px}
 .seg.invalid{border-color:var(--err)}
+.pessoas .p-lin{display:grid;grid-template-columns:3fr 2fr auto;gap:8px;margin-bottom:8px;align-items:center}
+.pessoas .p-lin button{padding:8px 12px}
+@media (max-width:720px){.pessoas .p-lin{grid-template-columns:1fr auto}.pessoas .p-lin input[data-orcid]{grid-column:1}.pessoas .p-lin button{grid-row:1/3;grid-column:2}.pessoas .p-lin{padding-bottom:10px;border-bottom:1px dashed var(--borda,#cfdde6)}}
 .kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(200px,45%),1fr));gap:10px;margin:8px 0 18px}
 .kpi{border:1px solid var(--line);border-radius:8px;padding:12px 14px;background:#fff}
 .kpi-r{font-size:.82rem;color:var(--mute);font-weight:600}
@@ -287,6 +290,7 @@ code{background:#eef1f5;padding:1px 5px;border-radius:4px;font-size:.88em}
         <p>Substitui as planilhas separadas que eram enviadas para cada atividade. Você preenche uma vez por ano-base, pode salvar e voltar depois, e envia tudo de uma vez para a secretaria.</p>
         <p><a href="#leia-me">Leia-me: como preencher, onde seus dados ficam salvos e como fazer cópia de segurança →</a></p>
         <p><a href="#exemplo">Ver um exemplo preenchido (docente fictício) →</a></p>
+        <p>Prefere planilha? <a href="#" id="lnkModelo">Baixe o modelo em Excel</a>, preencha e envie para a secretaria.</p>
       </div>
       <div class="bloco lattes">
         <h3>Atualize seu Currículo Lattes até <span id="dataLattes"></span></h3>
@@ -339,6 +343,7 @@ code{background:#eef1f5;padding:1px 5px;border-radius:4px;font-size:.88em}
       </ol>
       <p>Uma atividade com vários docentes do PPGEAL (um evento, uma ação de extensão) pode ser cadastrada só pelo(a) coordenador(a).</p>
       <p>Quer ver como fica? Abra o <a href="#exemplo">exemplo preenchido</a>, um docente fictício com uma atividade em cada categoria.</p>
+      <p><b>Prefere planilha?</b> No quadro azul do topo, clique em “Baixe o modelo em Excel”. Ele tem uma aba por categoria, com as mesmas colunas deste formulário. Preencha seu nome e o ano-base na aba Instruções, uma linha por atividade, e envie o arquivo para <b class="emailSec"></b>.</p>
 
       <h3>Onde seus dados ficam salvos</h3>
       <p>O que você digita fica salvo automaticamente <b>somente no navegador e no aparelho em que você preencheu</b>. Não há login: a página não guarda seu rascunho na internet.</p>
@@ -402,7 +407,7 @@ code{background:#eef1f5;padding:1px 5px;border-radius:4px;font-size:.88em}
       <h3>Visão geral</h3>
       <p>Todo o trabalho acontece no painel da secretaria (<code>#admin</code>). Comece escolhendo o <b>Ano-base</b> no topo do painel: tudo o que vem depois segue esse ano.</p>
       <ol>
-        <li><b>Formulários dos docentes</b>: importe os arquivos <code>.json</code> que os professores enviarem por e-mail (pode selecionar vários; o envio mais recente de cada um substitui o anterior).</li>
+        <li><b>Formulários dos docentes</b>: importe os arquivos <code>.json</code> e as <b>planilhas modelo (.xlsx)</b> que os professores enviarem por e-mail, no mesmo botão (pode selecionar vários; o envio mais recente de cada um substitui o anterior). Se a planilha tiver linha incompleta ou nome fora da lista, o painel avisa.</li>
         <li><b>Planilhas do CAPG</b>: Ingressantes, Concluintes, Regulares e Disciplinas oferecidas (item 3 abaixo).</li>
         <li><b>Currículos Lattes</b>: página salva com Ctrl+S, em HTML (item 1 abaixo).</li>
         <li><b>Web of Science</b>: consulta pronta → exportação em Excel (item 2 abaixo).</li>
@@ -485,8 +490,8 @@ code{background:#eef1f5;padding:1px 5px;border-radius:4px;font-size:.88em}
           <button id="btnCarregarServidor">Carregar do servidor</button>
         </div>
         <label class="row" style="margin:0;font-weight:600">
-          <span style="display:inline-block;padding:8px 14px;border:1px solid var(--pri);border-radius:7px;color:var(--pri);background:#fff;cursor:pointer">Importar arquivos .json dos docentes</span>
-          <input id="arquivosJson" type="file" accept=".json,application/json" multiple class="hidden">
+          <span style="display:inline-block;padding:8px 14px;border:1px solid var(--pri);border-radius:7px;color:var(--pri);background:#fff;cursor:pointer">Importar respostas dos docentes (.json ou planilha .xlsx)</span>
+          <input id="arquivosJson" type="file" accept=".json,application/json,.xlsx" multiple class="hidden">
         </label>
         <button class="danger" id="btnLimparAdmin">Limpar</button>
       </div>
@@ -582,7 +587,7 @@ const CATEGORIAS = [
    {id:'projeto',label:'Projeto de cooperação vinculado',tipo:'text',larg:'half'},
    {id:'inicio',label:'Início',tipo:'date',obrig:1,larg:'third'},
    {id:'fim',label:'Fim',tipo:'date',larg:'third'},
-   {id:'externos',label:'Professores externos envolvidos',tipo:'text',larg:'full'}
+   {id:'externos',label:'Professores externos envolvidos',tipo:'pessoas',larg:'full',ajuda:'um por linha, com ORCID quando houver'}
   ]},
  {id:'solidariedade', titulo:'Solidariedade institucional', quem:'docente',
   desc:'Ações de solidariedade do PPGEAL com outras instituições (PROCAD, DINTER/MINTER, acordos de cooperação etc.).',
@@ -710,7 +715,7 @@ const CATEGORIAS = [
 
 /* EXEMPLO — docente fictício mostrado em #exemplo (uma atividade por categoria) */
 const EXEMPLO_NOME = 'Docente Exemplo (simulação)';
-const EXEMPLO = {"missoes": [{"local": "Universidade do Porto, Porto, Portugal", "tipoCoop": "Missão de trabalho (enviada)", "projeto": "CAPES-PrInt – Embalagens sustentáveis", "inicio": "2026-04-06", "fim": "2026-04-24", "externos": "Prof. João Exemplo (U. Porto)", "_id": "exemplo-missoes-1"}], "solidariedade": [{"abrangencia": "Nacional", "instituicao": "Universidade Federal Fictícia do Norte – PPG em Ciência de Alimentos", "tipoAcordo": "PROCAD", "processo": "88881.000000/2026-01", "agencia": "CAPES", "inicio": "2026-03-01", "fim": "2030-02-28", "coordenador": "Docente Exemplo", "docentes": "Docente Exemplo; Prof. Fulano de Tal", "atividades": "Coorientação de 2 mestrandos e minicurso de 20 h sobre secagem de alimentos", "_id": "exemplo-solidariedade-1"}], "eventos": [{"nome": "I Workshop de Engenharia de Alimentos Sustentável", "natureza": "Científico", "docentes": "Docente Exemplo; Prof. Fulano de Tal", "inicio": "2026-09-15", "fim": "2026-09-16", "ano": 2026, "participantes": 180, "_id": "exemplo-eventos-1"}], "palestras": [{"titulo": "Tecnologias emergentes no processamento não térmico", "evento": "Congresso Brasileiro de Ciência e Tecnologia de Alimentos (fictício)", "abrangencia": "Nacional", "ano": 2026, "participantes": 250, "_id": "exemplo-palestras-1"}], "extensao": [{"titulo": "Ciência na Cozinha: alimentos e engenharia nas escolas", "local": "Escolas públicas de Florianópolis", "inicio": "2026-05-01", "fim": "2026-11-30", "publico": "Estudantes do ensino médio", "resumo": "Oficinas práticas sobre fermentação e conservação de alimentos em 4 escolas", "docentes": "Docente Exemplo", "discentes": "Ana Teste da Silva; Bruno Exemplo", "_id": "exemplo-extensao-1"}], "cursosExtensao": [{"curso": "EXT-2026-01 – Boas práticas de fabricação para pequenos produtores", "linha": "Desenvolvimento de Produtos e Processos", "ano": 2026, "carga": 16, "inicio": "2026-06-08", "fim": "2026-06-09", "_id": "exemplo-cursosExtensao-1"}], "comites": [{"categoria": "Editorias e publicações científicas", "inicio": "2026-01-01", "atuacao": "Editor associado do Journal of Fictional Food Engineering", "_id": "exemplo-comites-1"}], "convenios": [{"titulo": "Desenvolvimento de bebida fermentada de baixo teor de açúcar", "conveniada": "Laticínios Exemplo Ltda.", "tipoConvenio": "Empresa", "processo": "23080.000000/2026-11", "inicio": "2026-07-01", "fim": "2027-06-30", "executor": "FEESC", "recursos": 85000, "_id": "exemplo-convenios-1"}], "destaques": [{"titulo": "Processo de obtenção de corante natural a partir de resíduo de beterraba", "tipo": "Patente", "ano": 2026, "link": "BR 10 2026 000000-0", "justificativa": "Primeiro pedido de patente da linha em parceria com cooperativa; aproveita resíduo hoje descartado", "_id": "exemplo-destaques-1"}], "disciplinas": [{"disciplina": "EQA 0000 – Fenômenos de Transporte (fictícia)", "curso": "Graduação em Engenharia de Alimentos", "nivel": "Graduação", "ano": 2026, "carga": 72, "_id": "exemplo-disciplinas-1"}], "egressos": [{"nome": "Carlos Exemplo Souza", "nivel": "Doutorado", "cargo": "Pesquisador de P&D na Indústria de Alimentos Fictícia S.A.", "setor": "Indústria / empresa", "lattes": "0000-0000-0000-0000", "_id": "exemplo-egressos-1"}]};
+const EXEMPLO = {"missoes": [{"local": "Universidade do Porto, Porto, Portugal", "tipoCoop": "Missão de trabalho (enviada)", "projeto": "CAPES-PrInt – Embalagens sustentáveis", "inicio": "2026-04-06", "fim": "2026-04-24", "externos": [{"nome": "Prof. João Exemplo (U. Porto)", "orcid": "0000-0002-1825-0097"}, {"nome": "Profa. Maria Fictícia (Univ. de Lisboa)"}], "_id": "exemplo-missoes-1"}], "solidariedade": [{"abrangencia": "Nacional", "instituicao": "Universidade Federal Fictícia do Norte – PPG em Ciência de Alimentos", "tipoAcordo": "PROCAD", "processo": "88881.000000/2026-01", "agencia": "CAPES", "inicio": "2026-03-01", "fim": "2030-02-28", "coordenador": "Docente Exemplo", "docentes": "Docente Exemplo; Prof. Fulano de Tal", "atividades": "Coorientação de 2 mestrandos e minicurso de 20 h sobre secagem de alimentos", "_id": "exemplo-solidariedade-1"}], "eventos": [{"nome": "I Workshop de Engenharia de Alimentos Sustentável", "natureza": "Científico", "docentes": "Docente Exemplo; Prof. Fulano de Tal", "inicio": "2026-09-15", "fim": "2026-09-16", "ano": 2026, "participantes": 180, "_id": "exemplo-eventos-1"}], "palestras": [{"titulo": "Tecnologias emergentes no processamento não térmico", "evento": "Congresso Brasileiro de Ciência e Tecnologia de Alimentos (fictício)", "abrangencia": "Nacional", "ano": 2026, "participantes": 250, "_id": "exemplo-palestras-1"}], "extensao": [{"titulo": "Ciência na Cozinha: alimentos e engenharia nas escolas", "local": "Escolas públicas de Florianópolis", "inicio": "2026-05-01", "fim": "2026-11-30", "publico": "Estudantes do ensino médio", "resumo": "Oficinas práticas sobre fermentação e conservação de alimentos em 4 escolas", "docentes": "Docente Exemplo", "discentes": "Ana Teste da Silva; Bruno Exemplo", "_id": "exemplo-extensao-1"}], "cursosExtensao": [{"curso": "EXT-2026-01 – Boas práticas de fabricação para pequenos produtores", "linha": "Desenvolvimento de Produtos e Processos", "ano": 2026, "carga": 16, "inicio": "2026-06-08", "fim": "2026-06-09", "_id": "exemplo-cursosExtensao-1"}], "comites": [{"categoria": "Editorias e publicações científicas", "inicio": "2026-01-01", "atuacao": "Editor associado do Journal of Fictional Food Engineering", "_id": "exemplo-comites-1"}], "convenios": [{"titulo": "Desenvolvimento de bebida fermentada de baixo teor de açúcar", "conveniada": "Laticínios Exemplo Ltda.", "tipoConvenio": "Empresa", "processo": "23080.000000/2026-11", "inicio": "2026-07-01", "fim": "2027-06-30", "executor": "FEESC", "recursos": 85000, "_id": "exemplo-convenios-1"}], "destaques": [{"titulo": "Processo de obtenção de corante natural a partir de resíduo de beterraba", "tipo": "Patente", "ano": 2026, "link": "BR 10 2026 000000-0", "justificativa": "Primeiro pedido de patente da linha em parceria com cooperativa; aproveita resíduo hoje descartado", "_id": "exemplo-destaques-1"}], "disciplinas": [{"disciplina": "EQA 0000 – Fenômenos de Transporte (fictícia)", "curso": "Graduação em Engenharia de Alimentos", "nivel": "Graduação", "ano": 2026, "carga": 72, "_id": "exemplo-disciplinas-1"}], "egressos": [{"nome": "Carlos Exemplo Souza", "nivel": "Doutorado", "cargo": "Pesquisador de P&D na Indústria de Alimentos Fictícia S.A.", "setor": "Indústria / empresa", "lattes": "0000-0000-0000-0000", "_id": "exemplo-egressos-1"}]};
 
 /* ===================================================================== */
 const $ = s => document.querySelector(s);
@@ -877,7 +882,7 @@ function abrirCat(id){
 }
 function resumoItem(c,it){
   const [a,...r] = c.resumo;
-  const val = k => { const f=c.campos.find(x=>x.id===k); const v=it[k]; return f&&f.tipo==='date'?fmtData(v):v; };
+  const val = k => { const f=c.campos.find(x=>x.id===k); const v=it[k]; return f?textoCampo(f,v):v; };
   return {tt: val(a) || '(sem título)', meta: r.map(val).filter(Boolean).join(' · ')};
 }
 function renderPainel(){
@@ -910,6 +915,33 @@ function renderPainel(){
   });
   if(!itens.length && !estado.nada[c.id]) abrirForm(c, null);
 }
+/* ---------- campo "pessoas" (nome + ORCID, vários) ---------- */
+const RE_ORCID = /(\d{4}-?\d{4}-?\d{4}-?\d{3}[\dXx])/;
+function normOrcid(o){
+  const m = RE_ORCID.exec(String(o||'')); if(!m) return String(o||'').trim();
+  const d = m[1].replace(/-/g,'').toUpperCase(); return d.replace(/(.{4})(?=.)/g,'$1-');
+}
+function listaPessoas(v){
+  if(Array.isArray(v)) return v.filter(x=>x && (x.nome||x.orcid));
+  if(!v) return [];
+  return String(v).split(/;|\n/).map(t=>t.trim()).filter(Boolean).map(t=>{
+    const m = RE_ORCID.exec(t);
+    const nome = (m ? t.replace(/https?:\/\/orcid\.org\/?/i,'').replace(m[1],'') : t).replace(/\(?\s*orcid\s*:?\s*\)?/ig,'').replace(/[\s–—,:-]*\(\s*\)\s*$/,'').replace(/[\s–—,:-]+$/,'').trim();
+    return m ? {nome, orcid: normOrcid(m[1])} : {nome};
+  });
+}
+function textoPessoas(v){ return listaPessoas(v).map(x=>x.nome + (x.orcid ? ` (ORCID ${x.orcid})` : '')).join('; '); }
+function linhaPessoa(x){
+  return `<div class="p-lin"><input type="text" data-nome placeholder="Nome (instituição)" value="${esc(x.nome||'')}" aria-label="Nome do professor externo">
+    <input type="text" data-orcid placeholder="ORCID 0000-0000-0000-0000" value="${esc(x.orcid||'')}" aria-label="ORCID" inputmode="text">
+    <button type="button" class="ghost" data-rmp title="Remover" aria-label="Remover professor">✕</button></div>`;
+}
+function textoCampo(f, v){
+  if(f.tipo==='date') return fmtData(v);
+  if(f.tipo==='pessoas') return textoPessoas(v);
+  if(f.id==='doi' && v) return 'https://doi.org/'+v;
+  return v ?? '';
+}
 function inputCampo(f, v){
   const id = `f_${f.id}`, val = esc(v ?? '');
   switch(f.tipo){
@@ -922,6 +954,7 @@ function inputCampo(f, v){
     case 'linha': {
       const ops = [...(f.todas?['Todas as linhas']:[]), ...CONFIG.linhas.map(l=>l.nome)];
       return `<select id="${id}" data-linha><option value="">Selecione…</option>${ops.map(o=>`<option ${o===v?'selected':''}>${esc(o)}</option>`).join('')}</select>`; }
+    case 'pessoas': { const ls = listaPessoas(v); return `<div id="${id}" class="pessoas"><div data-linhas>${(ls.length?ls:[{}]).map(linhaPessoa).join('')}</div><button type="button" class="sec" data-addp>+ Adicionar professor externo</button></div>`; }
     case 'projetoPPG': return `<select id="${id}" data-projeto data-valor="${val}"></select>`;
     default: return `<input id="${id}" type="text" value="${val}">`;
   }
@@ -943,6 +976,12 @@ function abrirForm(c, id){
   $('#btnCancelarItem').onclick = ()=>{ editando=null; $('#formArea').innerHTML=''; $('#rowAdd').classList.remove('hidden'); };
   $('#btnSalvarItem').onclick = ()=>salvarItem(c);
   $('#formArea').addEventListener('change', e=>e.target.closest('.invalid')?.classList.remove('invalid'));
+  $('#formArea').querySelectorAll('.pessoas').forEach(box=>{
+    const lin = box.querySelector('[data-linhas]');
+    box.querySelector('[data-addp]').onclick = ()=>{ lin.insertAdjacentHTML('beforeend', linhaPessoa({})); lin.lastElementChild.querySelector('input').focus(); };
+    box.addEventListener('click', e=>{ const b = e.target.closest('[data-rmp]'); if(!b) return;
+      if(lin.children.length>1) b.parentElement.remove(); else b.parentElement.querySelectorAll('input').forEach(i=>i.value=''); });
+  });
   const selL = $('#formArea [data-linha]'), selP = $('#formArea [data-projeto]');
   if(selP){
     const preencher = ()=>{
@@ -959,6 +998,16 @@ function salvarItem(c){
   const novo = {}; const faltando = [];
   c.campos.forEach(f=>{
     const el = $(`#f_${f.id}`);
+    if(f.tipo==='pessoas'){
+      const ls = [...el.querySelectorAll('.p-lin')].map(l=>({nome:l.querySelector('[data-nome]').value.trim(), orcid:normOrcid(l.querySelector('[data-orcid]').value)}))
+        .filter(x=>x.nome||x.orcid).map(x=>x.orcid ? x : {nome:x.nome});
+      ls.forEach((x,i)=>{ const ruim = x.orcid && !/^\d{4}-\d{4}-\d{4}-\d{3}[\dX]$/.test(x.orcid);
+        if(!x.nome) faltando.push(`nome do professor externo ${i+1}`);
+        if(ruim) faltando.push(`ORCID válido do professor externo ${i+1} (formato 0000-0000-0000-0000)`); });
+      el.classList.toggle('invalid', ls.some(x=>!x.nome || (x.orcid && !/^\d{4}-\d{4}-\d{4}-\d{3}[\dX]$/.test(x.orcid))));
+      if(ls.length) novo[f.id] = ls; else if(f.obrig) faltando.push(f.label);
+      return;
+    }
     let v = f.tipo==='radio' ? (el.querySelector('input:checked')?.value || '') : el.value.trim();
     if(f.tipo==='doi' || f.id==='doi') v = v.replace(/^https?:\/\/(dx\.)?doi\.org\//i,'');
     if((f.tipo==='number'||f.tipo==='year') && v!=='') v = Number(v);
@@ -1055,7 +1104,7 @@ function linhasCategoria(c, pacotes){
   const cab = ['Docente','Ano-base', ...c.campos.map(f=>f.label), 'ID'];
   const linhas = [];
   pacotes.forEach(p=> (p.itens[c.id]||[]).forEach(it=>{
-    linhas.push([p.docente.nome, p.ano, ...c.campos.map(f=> f.tipo==='date' ? fmtData(it[f.id]) : (f.id==='doi' && it[f.id] ? 'https://doi.org/'+it[f.id] : (it[f.id] ?? ''))), it._id]);
+    linhas.push([p.docente.nome, p.ano, ...c.campos.map(f=> textoCampo(f, it[f.id])), it._id]);
   }));
   return [cab, ...linhas];
 }
@@ -1150,14 +1199,21 @@ function initAdminUI(){
   $('#filtroAno').onchange = renderAdmin;
   $('#arquivosJson').onchange = async e=>{
     const ok=[], erros=[];
+    const avisos = [];
     for(const f of e.target.files){
       try{
+        if(/\.xlsx$/i.test(f.name)){
+          const r = lerModelo(f.name, await f.arrayBuffer()); ok.push(r.p);
+          if(r.foraDaLista) avisos.push(`${f.name}: docente "${r.p.docente.nome}" não está na lista`);
+          r.avisos.forEach(a=>avisos.push(`${r.p.docente.nome} – ${a}`));
+          continue;
+        }
         const d = JSON.parse(await f.text());
         (Array.isArray(d) ? d : [d]).forEach(p=>{ validarPacote(p); ok.push(p); });
-      }catch(err){ erros.push(f.name); }
+      }catch(err){ erros.push(`${f.name}${err && err.message && !/JSON/.test(err.message) ? ' ('+err.message+')' : ''}`); }
     }
     e.target.value='';
-    msgAdmin(adicionarPacotes(ok) + (erros.length?` · inválidos: ${erros.join(', ')}`:''), erros.length?'err':'ok');
+    msgAdmin(adicionarPacotes(ok) + (erros.length?` · inválidos: ${erros.join('; ')}`:'') + (avisos.length?` · conferir: ${avisos.join('; ')}`:''), erros.length||avisos.length?'err':'ok');
     renderAdmin();
   };
   $('#btnCarregarServidor').onclick = async ()=>{
@@ -1805,7 +1861,7 @@ function gerarRelatorio(ano){
   const ativ = CATEGORIAS.filter(c=>c.quem==='docente').map(c=>{
     const itens = ps.flatMap(p=>(p.itens[c.id]||[]).map(it=>({doc:p.docente.nome, it})));
     const cab = ['Docente', ...c.resumo.map(k=>c.campos.find(f=>f.id===k)?.label || k)];
-    const lin = itens.map(({doc,it})=>[doc, ...c.resumo.map(k=>{ const f = c.campos.find(x=>x.id===k); return f && f.tipo==='date' ? fmtData(it[k]) : it[k]; })]);
+    const lin = itens.map(({doc,it})=>[doc, ...c.resumo.map(k=>{ const f = c.campos.find(x=>x.id===k); return f ? textoCampo(f, it[k]) : it[k]; })]);
     return {c, itens, cab, lin};
   });
 
@@ -1861,8 +1917,101 @@ function gerarRelatorio(ano){
   $('#relAno').innerHTML = CONFIG.anos.map(a=>`<option ${a===+ano?'selected':''}>${a}</option>`).join('');
 }
 
+/* =====================================================================
+   PLANILHA MODELO — alternativa ao formulário para quem prefere Excel
+   Gerada a partir das CATEGORIAS (mesmas colunas do formulário) e
+   importável no painel da secretaria junto com os arquivos .json.
+   ===================================================================== */
+const ABA_INSTR = 'Instruções';
+const abaCat = c => (c.aba || c.titulo).slice(0,31);
+function baixarModelo(){
+  if(typeof XLSX==='undefined') return confirmar('Erro', 'A biblioteca de Excel não carregou. Verifique a internet e tente de novo.', 'OK', false);
+  const wb = XLSX.utils.book_new();
+  const instr = [
+    ['Coleta Sucupira – PPGEAL/UFSC – planilha modelo'],
+    [],
+    ['Docente:', ''],
+    ['Ano-base:', CONFIG.anoPadrao],
+    [],
+    ['Como preencher'],
+    ['1. Escreva seu nome na célula B3 (como na lista de docentes) e o ano-base na B4.'],
+    ['2. Em cada aba, uma linha por atividade. Colunas com * são obrigatórias. Não mude os títulos das colunas.'],
+    ['3. Datas no formato dd/mm/aaaa. Valores em R$ só com números (ex.: 120000).'],
+    ['4. Se não teve atividades em uma categoria, escreva SEM ATIVIDADES na primeira linha dessa aba.'],
+    ['5. Para colunas com opções fixas, use um dos valores da aba "Opções".'],
+    ['   Professores externos (Missões): separe por ponto e vírgula, com o ORCID entre parênteses. Ex.: João Silva (U. Porto) (ORCID 0000-0002-1825-0097); Ana Costa (CSIC)'],
+    [`6. Salve e envie o arquivo para ${CONFIG.emailSecretaria}.`],
+    [],
+    ['Não cadastre aqui (a secretaria busca na fonte): publicações (Web of Science e Lattes), patentes (Lattes), projetos (SIGPEX) e disciplinas, orientações e bancas do PPGEAL.'],
+    [],
+    ['Docentes:'], ...CONFIG.docentes.map(d=>[d])
+  ];
+  const wsI = XLSX.utils.aoa_to_sheet(instr); wsI['!cols'] = [{wch:14},{wch:60}];
+  XLSX.utils.book_append_sheet(wb, wsI, ABA_INSTR);
+  const opcoes = [];
+  CATEGORIAS.filter(c=>c.quem==='docente').forEach(c=>{
+    const cab = c.campos.map(f=>f.label + (f.obrig ? ' *' : ''));
+    const ws = XLSX.utils.aoa_to_sheet([cab]);
+    ws['!cols'] = c.campos.map(f=>({wch: f.tipo==='textarea' ? 50 : Math.min(45, Math.max(14, f.label.length+4))}));
+    XLSX.utils.book_append_sheet(wb, ws, abaCat(c));
+    c.campos.forEach(f=>{
+      const ops = f.tipo==='select' || f.tipo==='radio' ? f.opcoes : f.tipo==='linha' ? [...(f.todas?['Todas as linhas']:[]), ...CONFIG.linhas.map(l=>l.nome)] : f.tipo==='year' ? CONFIG.anos.map(String) : null;
+      if(ops) opcoes.push([c.titulo, f.label, ops.join(' | ')]);
+    });
+  });
+  const wsO = XLSX.utils.aoa_to_sheet([['Categoria','Coluna','Valores aceitos'], ...opcoes]); wsO['!cols'] = [{wch:34},{wch:34},{wch:110}];
+  XLSX.utils.book_append_sheet(wb, wsO, 'Opções');
+  XLSX.writeFile(wb, `sucupira-ppgeal-modelo-${CONFIG.anoPadrao}.xlsx`);
+}
+function dataParaISO(v){
+  if(v===undefined || v===null || v==='') return '';
+  if(v instanceof Date && !isNaN(v)) return v.toISOString().slice(0,10);
+  if(typeof v==='number'){ const d = XLSX.SSF.parse_date_code(v); return d ? `${d.y}-${String(d.m).padStart(2,'0')}-${String(d.d).padStart(2,'0')}` : ''; }
+  const s = String(v).trim(); let m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(s);
+  if(m) return `${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;
+  m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s); return m ? m[0] : s;
+}
+function lerModelo(nomeArq, buf){
+  const wb = XLSX.read(buf, {type:'array'});
+  const wsI = wb.Sheets[ABA_INSTR]; if(!wsI) throw new Error('não é a planilha modelo (falta a aba Instruções)');
+  const nomeBruto = String((wsI['B3']||{}).v || '').trim(); const ano = parseInt((wsI['B4']||{}).v, 10);
+  if(!nomeBruto) throw new Error('nome do docente vazio (célula B3 da aba Instruções)');
+  if(!CONFIG.anos.includes(ano)) throw new Error('ano-base inválido (célula B4)');
+  const nome = docenteCanonico(nomeBruto);
+  const itens = {}, nada = {}, avisos = [];
+  CATEGORIAS.filter(c=>c.quem==='docente').forEach(c=>{
+    const ws = wb.Sheets[abaCat(c)]; itens[c.id] = [];
+    if(!ws) return;
+    const linhas = XLSX.utils.sheet_to_json(ws, {header:1, defval:'', raw:true});
+    const cab = (linhas[0]||[]).map(h=>norm(String(h).replace(/\*/g,'')));
+    const col = c.campos.map(f=>cab.indexOf(norm(f.label)));
+    linhas.slice(1).forEach((l,i)=>{
+      if(!l.some(v=>String(v).trim()!=='')) return;
+      if(/sem atividades/i.test(String(l[0]))){ nada[c.id] = true; return; }
+      const it = {_id: uid()}; let falta = [];
+      c.campos.forEach((f,k)=>{ if(col[k]<0) return; let v = l[col[k]];
+        if(f.tipo==='date') v = dataParaISO(v);
+        else if(f.tipo==='pessoas'){ const ls = listaPessoas(v); v = ls.length ? ls : ''; }
+        else if(f.tipo==='year'){ v = parseInt(v,10) || ''; }
+        else if(f.tipo==='number'){
+          if(typeof v!=='number'){ const t = String(v).trim(); const n = Number(t.replace(/R\$|\s/g,'').replace(/\.(?=\d{3}(\D|$))/g,'').replace(',', '.')); v = t==='' ? '' : (Number.isNaN(n) ? t : n); }
+        }
+        else v = String(v).trim();
+        if(f.id==='doi' && v) v = String(v).replace(/^https?:\/\/(dx\.)?doi\.org\//i,'');
+        if(v!=='' && v!==undefined) it[f.id] = v; else if(f.obrig) falta.push(f.label); });
+      if(falta.length) avisos.push(`${c.titulo}, linha ${i+2}: falta ${falta.join(', ')}`);
+      itens[c.id].push(it);
+    });
+    if(itens[c.id].length) delete nada[c.id];
+  });
+  const p = {formato:'ppgeal-sucupira', versao:1, origem:'docente', fonte:'planilha', docente:{nome}, ano,
+    enviadoEm: new Date().toISOString(), nada, itens};
+  return {p, avisos, foraDaLista: !CONFIG.docentes.includes(nome)};
+}
+
 /* ---------- início ---------- */
 initIdent(); initBarra(); initAdminUI(); initFontesUI(); initCapgUI(); initDashboard();
+$('#lnkModelo').onclick = e=>{ e.preventDefault(); baixarModelo(); };
 $('#btnRelatorio').onclick = ()=>{ location.hash = 'relatorio-' + ($('#filtroAno').value || CONFIG.anoPadrao); };
 $('#relAno').onchange = e=>{ location.hash = 'relatorio-' + e.target.value; };
 $('#btnImprimirRel').onclick = ()=>window.print();
